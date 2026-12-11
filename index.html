@@ -231,6 +231,8 @@ body.k-page{background:var(--k-surface) url(/kit/img/d4-washi.webp) 0 0/320px au
 #open-chips .chip small{display:block;font-size:14px;font-weight:600}
 @media(min-width:700px){#open-chips{grid-template-columns:1fr 1fr 1fr}}
 .date-line{margin-top:8px;font-size:15px;font-weight:700}
+.bb-note{margin:10px 0 0;font-size:14px;line-height:1.7;color:#444}
+.bb-note button{display:block;min-height:44px;margin:6px 0 0;padding:0 12px;border:1px solid var(--orange);border-radius:6px;background:#fff;color:#333;font:inherit;font-weight:700;cursor:pointer}
 .date-line button{margin-left:8px;min-height:44px;padding:0 12px;border:1px solid #bbb;border-radius:6px;background:#fff;font:inherit;font-size:14px;cursor:pointer}
 </style>
 <style id="trial-less-ai">
@@ -271,6 +273,8 @@ body.k-page{background:var(--k-surface) url(/kit/img/d4-washi.webp) 0 0/320px au
       <label class="bb-h" for="bb-team">応援する球団のビジター試合から選ぶ（2027年）</label>
       <select class="sel" id="bb-team"><option value="">球団を選ぶ</option></select>
       <select class="sel hidden" id="bb-game" aria-label="試合を選ぶ" style="margin-top:8px"></select>
+      <!-- 2026-12-11 旧#118: 一覧に出ない試合があることを先に知らせる（壊れていると思わせない） -->
+      <p class="bb-note">ほっと神戸・地方球場の試合は一覧に出ないので、近い都市を「都市のみ」で選んでください。<button type="button" id="bb-city">都市のみで選ぶ</button></p>
     </div>
     <p class="date-line hidden" id="date-line"></p>
   </div>
@@ -795,6 +799,7 @@ document.getElementById('bb-game').onchange=e=>{
   const g=e.target._list&&e.target._list[e.target.value];if(!g){setDate(null);return;}
   pickGame(g,NPB_FROM[document.getElementById('bb-team').value]);
 };
+document.getElementById('bb-city').onclick=()=>{const i=GENRES.findIndex(x=>x.id==='city');gc.children[i].click();toSel.focus();gtag('event','ensei_pick',{type:'city_note'});};
 toSel.addEventListener('change',()=>{clearDate();[...document.getElementById('open-chips').children].forEach(c=>c.classList.remove('active'));});
 fillBaseball();
 if(TRIP_DATE)setDate(TRIP_DATE);
