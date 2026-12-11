@@ -77,6 +77,9 @@ body{font-family:"M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans"
 .pr-badge{display:inline-block;font-size:11px;font-weight:800;padding:0 5px;border-radius:3px;border:1px solid currentColor;margin-right:6px;vertical-align:1px;}
 .hero-cta .pr-badge{background:#fff;color:#b84c0a;border-color:#fff;}
 .hero-cta{display:block;margin-top:12px;background:var(--orange);color:#1f1a17;text-decoration:none;font-weight:800;font-size:15px;padding:12px 14px;border-radius:6px;text-align:center;}
+.hero-cta2{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;background:#fff;color:#1f1a17;border:2px solid var(--orange);text-decoration:none;font-weight:800;font-size:15px;padding:8px 14px;border-radius:6px;text-align:center;}
+.hero-cta2 .pr-badge{color:#b84c0a;}
+#bd-link,#bd-link-rt{min-height:44px;padding:10px 0;box-sizing:border-box;margin-top:0;}
 .bd-link{display:inline-block;font-size:14px;color:var(--blue);font-weight:700;text-decoration:underline;margin-top:4px;}
 .breakdown{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:12px 14px;margin-bottom:10px;}
 .bd-title{font-size:15px;font-weight:800;margin-bottom:6px;}
@@ -354,6 +357,8 @@ body.k-page{background:var(--k-surface) url(/kit/img/d4-washi.webp) 0 0/320px au
     <div class="total"><span id="r-total">0</span><small>円</small></div>
     <div class="per" id="r-per">1人あたり 約0円</div>
     <a class="hero-cta" id="hero-cta" href="#" target="_blank" rel="sponsored nofollow noopener"><span class="pr-badge">PR</span><span id="hero-cta-city">大阪</span><span id="hero-cta-tail">のホテルの実際の価格を見る</span> ›</a>
+    <!-- 2026-12-11 宿の予約先に楽天トラベルを足す（ユーザー承認「37 A」）。行き先は都市か県の楽天トラベルのページ -->
+    <a class="hero-cta2" id="hero-cta-rt" href="#" target="_blank" rel="sponsored nofollow noopener"><span class="pr-badge">PR</span>楽天トラベルで<span id="hero-cta-rt-city">大阪</span>の宿を見る ›</a>
   </div>
 
   <!-- 2026-11-24 移動手段3つの合計を並べて比べる（乗換アプリの「早・楽・安」の型・ユーザー承認B）。押すとその手段で計算し直す -->
@@ -370,7 +375,7 @@ body.k-page{background:var(--k-surface) url(/kit/img/d4-washi.webp) 0 0/320px au
       <div class="bd-val" id="r-trans"></div>
     </div>
     <div class="bd-row">
-      <div><div class="bd-name">ホテル代</div><div class="bd-sub" id="r-hotel-sub"></div><a class="bd-link" id="bd-link" href="#" target="_blank" rel="sponsored nofollow noopener">［PR］<span id="bd-link-city">東京</span>の宿の空きと実際の価格を見る</a></div>
+      <div><div class="bd-name">ホテル代</div><div class="bd-sub" id="r-hotel-sub"></div><a class="bd-link" id="bd-link" href="#" target="_blank" rel="sponsored nofollow noopener">［PR］<span id="bd-link-city">東京</span>の宿の空きと実際の価格を見る（Agoda）</a><a class="bd-link" id="bd-link-rt" href="#" target="_blank" rel="sponsored nofollow noopener">［PR］楽天トラベルで<span id="bd-link-rt-city">東京</span>の宿を見る</a></div>
       <div class="bd-val" id="r-hotel"></div>
     </div>
     <div class="bd-row">
@@ -536,6 +541,11 @@ const A8_AGODA = 'https://px.a8.net/svt/ejp?a8mat=4BCE3O+3O6AMA+4X1W+BW8O2&a8ejp
 const AGODA_CITY = {'sapporo-jp':3435,'sendai-jp':10345,'tokyo-jp':5085,'yokohama-jp':4590,'chiba-jp':5375,'saitama-jp':18827,'nagoya-jp':13740,'osaka-jp':9590,'hiroshima-jp':10554,'fukuoka-jp':16527};
 let TRIP_DATE = (()=>{const v=new URLSearchParams(location.search).get('date');if(!/^\d{4}-\d{2}-\d{2}$/.test(v||''))return null;
   const d=new Date(v+'T00:00:00'),t=new Date();t.setHours(0,0,0,0);return isNaN(d)||d<t?null:v})();
+// 楽天トラベル（楽天アフィリ・楽天市場と同じID）。国内宿泊は料率1%・クリック後30日（楽天アフィリエイト公式「楽天グループサービスのお支払いルール」2026-12-11確認）
+// 行き先は楽天トラベルのエリアページ。都市のページがあるもの（curl で200・題名を2026-12-11確認）は都市、ないものは都道府県のページ
+const RAKUTEN_AFF='https://hb.afl.rakuten.co.jp/hgc/11008fdf.72a391c0.11008fe0.307a7b09/';
+const RT_AREA={sapporo:'hokkaido/sapporo.html',sendai:'miyagi/sendai.html',tokyo:'tokyo/tokyo.html',yokohama:'kanagawa/yokohama.html',chiba:'chiba/',saitama:'saitama/',nagoya:'aichi/',osaka:'osaka/',hiroshima:'hiroshima/hiroshima.html',fukuoka:'fukuoka/'};
+const rtLinkFor = key => {const u=encodeURIComponent('https://travel.rakuten.co.jp/yado/'+(RT_AREA[key]||''));return RAKUTEN_AFF+'?pc='+u+'&m='+u;};
 const agodaLinkFor = (slug,nights,people) => A8_AGODA + encodeURIComponent(TRIP_DATE&&nights&&AGODA_CITY[slug]
   ? `https://www.agoda.com/ja-jp/search?city=${AGODA_CITY[slug]}&checkIn=${TRIP_DATE}&los=${nights}&rooms=1&adults=${people||1}`
   : 'https://www.agoda.com/ja-jp/city/' + slug + '.html');
@@ -914,9 +924,13 @@ function calc(){
   // 試合日を選んでいれば、その日に泊まれる宿だと分かる言い方に（2026-11-23）
   document.getElementById('hero-cta-city').textContent=(TRIP_DATE?tripDateJp()+'に泊まれる':'')+area.name;
   document.getElementById('bd-link-city').textContent=area.name;
-  document.getElementById('hero-cta-tail').textContent=TRIP_DATE?'のホテルの空きを見る':'のホテルの実際の価格を見る';
+  document.getElementById('hero-cta-tail').textContent=TRIP_DATE?'のホテルの空きを見る（Agoda）':'のホテルの実際の価格を見る（Agoda）';
   document.getElementById('hero-cta').style.display=sel.nights?'block':'none';
   document.getElementById('bd-link').style.display=sel.nights?'inline-block':'none';
+  const rtUrl=rtLinkFor(st.area);
+  ['hero-cta-rt','bd-link-rt'].forEach(id=>{const el=document.getElementById(id);el.href=rtUrl;el.onclick=()=>gtag('event','ensei_cta',{choice:'hotel_rakuten',from:id,city:area.name});el.style.display=sel.nights?(id==='bd-link-rt'?'block':'flex'):'none';});
+  document.getElementById('hero-cta-rt-city').textContent=area.name;
+  document.getElementById('bd-link-rt-city').textContent=area.name;
 
   if(!window.__adPushed){window.__adPushed=true;try{(adsbygoogle=window.adsbygoogle||[]).push({});}catch(e){}}
   try{localStorage.setItem('ensei_from',fromKey);}catch(e){}
