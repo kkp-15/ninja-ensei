@@ -4,7 +4,7 @@ export function loadData(path = new URL('../index.html', import.meta.url)) {
   const html = fs.readFileSync(path, 'utf8');
   const js = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).find(x => x.includes('const FARE'));
   const pick = name => { const m = js.match(new RegExp(`const ${name}\\s*=\\s*([\\s\\S]*?);\\n`)); if (!m) throw new Error('no ' + name); return m[1]; };
-  const src = `const AREAS=${pick('AREAS')};const STADIUMS=${pick('STADIUMS')};const AREA_KEY=${pick('AREA_KEY')};const FARE=${pick('FARE')};const KANTO_LOCAL=${pick('KANTO_LOCAL')};return {AREAS,STADIUMS,AREA_KEY,FARE,KANTO_LOCAL};`;
+  const src = `const AREAS=${pick('AREAS')};const STADIUMS=${pick('STADIUMS')};const AREA_KEY=${pick('AREA_KEY')};const FARE=${pick('FARE')};const KANTO_LOCAL=${pick('KANTO_LOCAL')};const FROM_ONLY=${pick('FROM_ONLY')};const ORIGINS=${pick('ORIGINS')};return {AREAS,STADIUMS,AREA_KEY,FARE,KANTO_LOCAL,FROM_ONLY,ORIGINS};`;
   return new Function(src)();
 }
 export function fareBetween(d, a, b) {
@@ -25,4 +25,13 @@ export function hayamiCell(d, from, to) {
   const t = f.shinkansen ? { price: f.shinkansen.price, plane: false } : f.plane ? { price: f.plane.price, plane: true } : null;
   if (!t) return null;
   return { total: t.price * 2 + d.AREAS[to].hotel.biz, plane: t.plane };
+}
+// 行き先ごとの早見表。在来線で行く近い区間（n=1）と、東京と同じ料金になる横浜・千葉・埼玉は並べない
+export const HAYAMI_TO = ['tokyo','osaka','nagoya','fukuoka','hiroshima','sendai','sapporo'];
+export function hayamiTable(d) {
+  return HAYAMI_TO.map(to => ({ to, rows: d.ORIGINS.filter(k => d.AREA_KEY(k) === k && k !== to).map(from => {
+    const f = d.FARE[`${from}-${to}`] || d.FARE[`${to}-${from}`], c = hayamiCell(d, from, to);
+    if (!c || f.n) return null;
+    return { from, name: d.AREAS[from] ? d.AREAS[from].name : d.FROM_ONLY[from], fare: c.total - d.AREAS[to].hotel.biz, total: c.total, plane: c.plane };
+  }).filter(Boolean) }));
 }

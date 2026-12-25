@@ -1,22 +1,20 @@
-// 早見表（主要7都市・1泊2日・1人）を運賃データから生成して index.html の <tbody> を書き換える
+// 行き先ごとの早見表（往復の交通費・1泊の合計・1人）を運賃データから生成して index.html に書き込む
 import fs from 'node:fs';
-import { loadData, hayamiCell } from './extract_data.mjs';
+import { loadData, hayamiTable } from './extract_data.mjs';
 const p = new URL('../index.html', import.meta.url);
 const d = loadData(p);
-const cities = ['tokyo','nagoya','osaka','hiroshima','fukuoka','sendai','sapporo'];
 const fmt = n => n.toLocaleString('ja-JP');
-const rows = cities.map(to => {
-  const cells = cities.map(from => {
-    if (from === to) return '<td style="color:#697281">—</td>';
-    const c = hayamiCell(d, from, to);
-    if (!c) return '<td style="color:#697281">—</td>';
-    return `<td>${fmt(c.total)}円<small>${c.plane ? '✈' : ''}</small></td>`;
-  }).join('');
-  return `<tr><th>${d.AREAS[to].name}へ<br><small>ビジホ約${fmt(d.AREAS[to].hotel.biz)}円</small></th>${cells}</tr>`;
+const body = hayamiTable(d).map(({ to, rows }, i) => {
+  const name = d.AREAS[to].name;
+  const tr = rows.map(r => `<tr><th scope="row"><a href="/?from=${r.from}&amp;to=c-${to}">${r.name}から${name}</a></th><td>${fmt(r.fare)}円${r.plane ? '<small>飛行機</small>' : ''}</td><td>${fmt(r.total)}円</td></tr>`).join('\n');
+  return `<details class="hy" data-to="${to}"${i ? '' : ' open'}><summary>${name}へ<small>ホテル1泊 約${fmt(d.AREAS[to].hotel.biz)}円</small></summary><table>
+<thead><tr><th scope="col">区間</th><th scope="col">往復の交通費</th><th scope="col">1泊の合計</th></tr></thead>
+<tbody>
+${tr}
+</tbody></table></details>`;
 }).join('\n');
-let html = fs.readFileSync(p, 'utf8');
-const before = html;
-html = html.replace(/(<table class="seo-tbl">[\s\S]*?<tbody>\n)[\s\S]*?(\n<\/tbody>)/, `$1${rows}$2`);
-if (html === before) throw new Error('tbody not replaced');
-fs.writeFileSync(p, html);
-console.log('hayami rebuilt:', rows.split('\n').length, 'rows');
+const html = fs.readFileSync(p, 'utf8');
+const re = /(<!-- hayami:start[^\n]*-->\n)[\s\S]*?(<!-- hayami:end -->)/;
+if (!re.test(html)) throw new Error('hayami の置き場所が見つからない');
+fs.writeFileSync(p, html.replace(re, (_, a, b) => a + body + '\n' + b));
+console.log('hayami rebuilt:', (body.match(/<tbody>[\s\S]*?<\/tbody>/g) || []).length, '行き先', (body.match(/scope="row"/g) || []).length, '区間');
